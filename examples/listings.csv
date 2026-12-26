@@ -1,0 +1,6 @@
+id,name,address,city,pin,phone,url
+PN01,Juniper Market,"Unit 8, Clover Lane",Pune,411014,02000000009,https://example.org/pune
+BL02,Juniper Market,16 Leaf Road,Bengaluru,560001,08000000002,https://example.org/leaf
+MU03,Juniper Market,24 Seed Street,Mumbai,400001,02200000003,https://example.org/seed
+MU04,Juniper Market,24 Seed Street,Mumbai,400001,02200000004,https://example.org/seed2
+HY05,Juniper Market,17 Petal Road,Hyderabad,500001,04000000005,https://example.org/petal
