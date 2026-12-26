@@ -49,6 +49,15 @@ function render() {
       add(line, "b", i.check, i.priority);
       add(line, "span", i.action);
     }
+    const rec = records.get(r.id);
+    if (schema(rec)) {
+      add(body, "button", "View JSON-LD").onclick = () => {
+        $("snippet").value = markup(rec);
+        $("saveCode").onclick = () =>
+          download(r.id + ".jsonld", JSON.stringify(schema(rec), null, 2));
+        $("code").showModal();
+      };
+    } else add(body, "p", "Correct the store record to generate JSON-LD.");
   }
   if (!area.children.length)
     add(area, "p", "No stores match these filters.", "pad");
