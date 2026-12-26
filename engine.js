@@ -1,26 +1,79 @@
 import Papa from "papaparse";
 import { parse } from "parse5";
 export const fields = ["id", "name", "address", "city", "pin", "phone", "url"];
+// Preserve street and unit numbers. Fold common Indian script variants only.
+const digits = (v) =>
+  String(v ?? "").replace(/[०-९০-৯૦-૯೦-೯௦-௯౦-౯൦-൯੦-੯୦-୯]/gu, (c) =>
+    String((c.charCodeAt(0) & 15) - 6),
+  );
+const cities = new Map(
+  Object.entries({
+    पुणे: "pune",
+    मुंबई: "mumbai",
+    बम्बई: "mumbai",
+    दिल्ली: "delhi",
+    नईदिल्ली: "newdelhi",
+    ಬೆಂಗಳೂರು: "bengaluru",
+    bangalore: "bengaluru",
+    சென்னை: "chennai",
+    কলকাতা: "kolkata",
+    హైదరాబాద్: "hyderabad",
+    અમદાવાદ: "ahmedabad",
+  }),
+);
+export function street(v) {
+  const terms = {
+    rd: "road",
+    मार्ग: "road",
+    रोड: "road",
+    रस्ता: "road",
+    ರಸ್ತೆ: "road",
+    சாலை: "road",
+    দোকান: "shop",
+    दुकान: "shop",
+    शॉप: "shop",
+    गली: "lane",
+    गल्ली: "lane",
+    ln: "lane",
+    flr: "floor",
+    मंजिल: "floor",
+    मजला: "floor",
+  };
+  return digits(v)
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[\p{L}\p{M}]+/gu, (w) => (Object.hasOwn(terms, w) ? terms[w] : w))
+    .replace(/[^\p{L}\p{M}\p{N}/-]+/gu, " ")
+    .trim();
+}
 const norm = (v) =>
-  String(v ?? "")
+  digits(v)
     .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\p{M}]/gu, "");
 const phone = (v) =>
-  String(v ?? "")
+  digits(v)
     .replace(/\D/g, "")
     .replace(/^(91|0)(?=\d{10}$)/, "");
 function link(v) {
   try {
     const u = new URL(v);
-    if (/^https?:$/.test(u.protocol))
+    if (!u.username && !u.password && /^https?:$/.test(u.protocol))
       return u.origin + u.pathname.replace(/\/$/, "") + u.search;
   } catch {}
   return "";
 }
 const clean = (k, v) =>
-  k === "phone" ? phone(v) : k === "url" ? link(v) : norm(v);
-function read(csv, label) {
+  k === "city"
+    ? cities.get(norm(v)) || norm(v)
+    : k === "address"
+      ? street(v)
+      : k === "phone"
+        ? phone(v)
+        : k === "url"
+          ? link(v)
+          : norm(v);
+export function read(csv, label = "Store CSV") {
   const { data, errors } = Papa.parse(csv.trim(), {
     delimiter: ",",
     skipEmptyLines: "greedy",
@@ -37,7 +90,8 @@ function read(csv, label) {
         " needs data rows and unique headers including " +
         fields.join(", "),
     );
-  const rows = new Map();
+  const rows = new Map(),
+    problems = [];
   data.forEach((row, i) => {
     const r = Object.fromEntries(
       fields.map((k) => [k, row[head.indexOf(k)]?.trim() || ""]),
@@ -47,7 +101,7 @@ function read(csv, label) {
       !/^[a-z0-9_-]+$/i.test(r.id) ||
       rows.has(r.id)
     )
-      throw Error(
+      problems.push(
         label +
           " record " +
           (i + 2) +
@@ -55,6 +109,7 @@ function read(csv, label) {
       );
     rows.set(r.id, r);
   });
+  if (problems.length) throw Error(problems.join("\n"));
   return rows;
 }
 function pageAudit(html, r, flag) {
@@ -178,6 +233,37 @@ function pageAudit(html, r, flag) {
       "Multiple businesses found. Match the store URL before comparing fields",
     );
   const a = b.address || {};
+  if (
+    typeof a !== "object" ||
+    Array.isArray(a) ||
+    !a.streetAddress ||
+    !a.addressLocality ||
+    !a.postalCode
+  )
+    flag(
+      "Review",
+      "Postal address",
+      "Use a structured address with street, city and postal code",
+    );
+  if (
+    a.addressCountry &&
+    !/^(IN|India)$/i.test(a.addressCountry?.name || a.addressCountry)
+  )
+    flag("Review", "Country", "Confirm the Indian store country");
+  if (b.url && link(b.url) !== link(r.url))
+    flag("Review", "Schema URL", "Check the store link in JSON-LD");
+  if (
+    b.geo &&
+    ["latitude", "longitude"].some((key, i) => {
+      const v = b.geo[key];
+      return (
+        !String(v ?? "").trim() ||
+        !Number.isFinite(Number(v)) ||
+        Math.abs(Number(v)) > [90, 180][i]
+      );
+    })
+  )
+    flag("Review", "Coordinates", "Check latitude and longitude ranges");
   compare(
     r,
     {
@@ -210,14 +296,23 @@ export function audit(master, listings = null, pages = new Map()) {
   const rows = read(master, "Store CSV"),
     refs = listings === null ? null : read(listings, "Listing CSV");
   const groups = new Map();
-  for (const r of rows.values()) {
-    const key = [r.name, r.address, r.city].map(norm);
-    if (key.every(Boolean)) {
-      const k = key.join("|");
+  function keys(r) {
+    const site = link(r.url),
+      addr = street(r.address),
+      city = clean("city", r.city);
+    const keys = [];
+    if (addr && city && norm(r.name))
+      keys.push("store|" + [norm(r.name), addr, city].join("|"));
+    if (site) keys.push("URL|" + site);
+    if (addr && city && phone(r.phone).length === 10)
+      keys.push("address and phone|" + [addr, city, phone(r.phone)].join("|"));
+    return keys;
+  }
+  for (const r of rows.values())
+    for (const k of keys(r)) {
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(r.id);
     }
-  }
   const results = [];
   for (const r of rows.values()) {
     const issues = [],
@@ -225,7 +320,7 @@ export function audit(master, listings = null, pages = new Map()) {
         issues.push({ priority, check, action });
     for (const k of fields.slice(1))
       if (!r[k]) flag("High", "Missing " + k, "Complete the store record");
-    if (r.pin && !/^[1-9]\d{5}$/.test(r.pin))
+    if (r.pin && !/^[1-9]\d{5}$/.test(digits(r.pin)))
       flag("High", "PIN", "Verify the six-digit Indian PIN");
     if (r.phone && (!/^\d{10}$/.test(phone(r.phone)) || /[a-z]/i.test(r.phone)))
       flag(
@@ -235,13 +330,24 @@ export function audit(master, listings = null, pages = new Map()) {
       );
     if (r.url && !link(r.url))
       flag("High", "URL", "Provide an absolute HTTP or HTTPS store URL");
-    const ids = groups.get([r.name, r.address, r.city].map(norm).join("|"));
-    if (ids?.length > 1)
-      flag(
-        "Review",
-        "Duplicate",
-        "Check shared location IDs " + ids.join(", ") + " before merging",
-      );
+    for (const k of keys(r)) {
+      const ids = groups.get(k);
+      if (ids.length > 1) {
+        flag(
+          "Review",
+          "Duplicate",
+          "Shared " +
+            k.split("|")[0] +
+            " across " +
+            ids.length +
+            " records (" +
+            ids.slice(0, 8).join(", ") +
+            (ids.length > 8 ? "…" : "") +
+            "). Verify before merging.",
+        );
+        break;
+      }
+    }
     if (refs) {
       if (refs.has(r.id)) compare(r, refs.get(r.id), "Listing", flag);
       else flag("Review", "Listing", "Match this ID to a listing");
@@ -274,4 +380,42 @@ export function report(rows) {
     ),
     { escapeFormulae: /^[\s]*[=+\-@\t\r]/ },
   );
+}
+
+export function schema(r) {
+  if (
+    !r.name ||
+    !r.city ||
+    !r.address ||
+    !/^[1-9]\d{5}$/.test(digits(r.pin)) ||
+    !/^\d{10}$/.test(phone(r.phone)) ||
+    /[a-z]/i.test(r.phone) ||
+    !link(r.url)
+  )
+    return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: r.name,
+    url: r.url,
+    telephone: "+91" + phone(r.phone),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: r.address,
+      addressLocality: r.city,
+      postalCode: digits(r.pin),
+      addressCountry: "IN",
+    },
+  };
+}
+export function markup(r) {
+  const data = schema(r);
+  return data
+    ? '<script type="application/ld+json">' +
+        JSON.stringify(data, null, 2).replaceAll("<", "\\u003c") +
+        "</script>"
+    : "";
+}
+export function singleCSV(record) {
+  return Papa.unparse([{ ...record, id: "STORE" }], { columns: fields });
 }
