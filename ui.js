@@ -1,11 +1,15 @@
-import { audit, report } from "./engine.js";
+import { audit, report, read, schema, markup, singleCSV } from "./engine.js";
 const $ = (id) => document.getElementById(id);
-let rows;
+let rows, records;
 const sample = EXAMPLE;
 function download(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }),
+    new Blob(name.endsWith(".csv") ? ["\ufeff", text] : [text], {
+      type: name.endsWith(".csv")
+        ? "text/csv;charset=utf-8"
+        : "application/json",
+    }),
   );
   a.download = name;
   a.click();
@@ -51,6 +55,7 @@ function render() {
 }
 function load(master, listings, pages, demo = false) {
   rows = audit(master, listings, pages);
+  records = read(master);
   $("source").textContent = demo
     ? "Sample audit · Fictional stores"
     : "Imported audit";
@@ -105,3 +110,50 @@ $("go").onclick = async () => {
 $("demo").onclick = () =>
   load(sample.master, sample.listings, new Map(sample.pages), true);
 $("demo").click();
+
+$("single").onclick = () => {
+  $("singleError").textContent = "";
+  $("quick").showModal();
+};
+$("dismiss").onclick = () => $("quick").close();
+$("done").onclick = () => $("code").close();
+$("fill").onclick = () => {
+  const record = read(sample.master).get("BL02");
+  for (const [k, v] of Object.entries(record))
+    if (k !== "id") $("one").elements.namedItem(k).value = v;
+  $("one").elements.namedItem("html").value = new Map(sample.pages).get("BL02");
+};
+$("one").onsubmit = (e) => {
+  e.preventDefault();
+  try {
+    const { html, ...r } = Object.fromEntries(new FormData($("one")));
+    load(singleCSV(r), null, new Map(html.trim() ? [["STORE", html]] : []));
+    $("quick").close();
+    $("results").querySelector("details").open = true;
+  } catch (error) {
+    $("singleError").textContent = error.message;
+  }
+};
+$("json").onclick = () => download("audit.json", JSON.stringify(rows, null, 2));
+$("print").onclick = () => {
+  const q = $("query").value,
+    filter = $("filter").selectedIndex;
+  const open = Array.from(document.querySelectorAll("details"), (d) => d.open);
+  $("query").value = "";
+  $("filter").selectedIndex = 0;
+  render();
+  document.querySelectorAll("details").forEach((d) => (d.open = true));
+  window.addEventListener(
+    "afterprint",
+    () => {
+      $("query").value = q;
+      $("filter").selectedIndex = filter;
+      render();
+      document
+        .querySelectorAll("details")
+        .forEach((d, i) => (d.open = open[i]));
+    },
+    { once: true },
+  );
+  window.print();
+};
