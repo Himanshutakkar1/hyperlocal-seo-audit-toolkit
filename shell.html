@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  /><title>Hyperlocal SEO Audit Toolkit</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f6f5;
+      color: #163831;
+      font:
+        15px/1.55 system-ui,
+        sans-serif;
+    }
+    main,
+    nav {
+      width: min(1080px, 92%);
+      margin: auto;
+    }
+    header {
+      background: #103b33;
+      color: white;
+    }
+    nav,
+    .line,
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav {
+      padding: 19px 0;
+      font-weight: 650;
+    }
+    svg {
+      width: 30px;
+    }
+    small,
+    .muted {
+      color: #577069;
+    }
+    nav small {
+      color: #b3edc7;
+    }
+    small {
+      font-weight: 500;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 40px);
+      letter-spacing: -0.045em;
+      line-height: 1.2;
+      margin: 8px 0;
+    }
+    h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .hero {
+      margin: 36px 0 24px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #ccd8d3;
+      background: white;
+      border-radius: 9px;
+      padding: 10px 14px;
+      color: inherit;
+      max-width: 100%;
+    }
+    button,
+    summary,
+    select {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 600;
+    }
+    button:hover,
+    summary:hover {
+      background: #edf7f1;
+    }
+    .primary {
+      background: #09634e;
+      color: white;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #164739;
+    }
+    section,
+    article,
+    dialog {
+      border: 1px solid #dce4df;
+      border-radius: 16px;
+      background: white;
+      overflow: hidden;
+    }
+    article,
+    .pad,
+    summary {
+      padding: 20px;
+    }
+    #stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    strong {
+      display: block;
+      font-size: 34px;
+    }
+    article:first-child {
+      background: #123f36;
+      color: white;
+    }
+    article:nth-child(2) strong,
+    .High,
+    #error {
+      color: #aa3427;
+    }
+    .Review,
+    article:nth-child(3) strong {
+      color: #90580c;
+    }
+    .Clear {
+      color: #07725b;
+    }
+    summary {
+      border-top: 1px solid #e4ebe8;
+      list-style: none;
+    }
+    summary:after {
+      content: "+";
+      font-size: 20px;
+    }
+    details[open] summary:after {
+      content: "−";
+    }
+    summary b {
+      min-width: 24%;
+    }
+    summary span {
+      background: #f2f5f4;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    details div {
+      padding: 1px 20px 12px;
+      background: #f7faf8;
+      overflow-wrap: anywhere;
+    }
+    details p {
+      display: grid;
+      grid-template-columns: 26% 1fr;
+      gap: 8px;
+    }
+    dialog {
+      width: min(490px, 96%);
+      padding: 24px;
+      color: inherit;
+      overflow: auto;
+    }
+    dialog::backdrop {
+      background: #0b292496;
+    }
+    label {
+      display: block;
+      margin: 14px 0;
+      font-weight: 600;
+    }
+    label input {
+      width: 100%;
+      margin-top: 4px;
+      font-weight: 400;
+    }
+    footer {
+      padding: 22px 0;
+    }
+    #source {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #08735c;
+    }
+    summary {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 700px) {
+      #stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      summary small {
+        order: 5;
+        width: 100%;
+      }
+      summary b {
+        max-width: 55%;
+      }
+      .hero .push,
+      h2.push {
+        margin: 0;
+      }
+      input[type="search"] {
+        width: 100%;
+      }
+      .pad h2 {
+        width: 100%;
+      }
+      article {
+        padding: 14px;
+      }
+      details p {
+        display: block;
+      }
+      details p b {
+        display: block;
+      }
+    }
+    @media print {
+      button,
+      input,
+      select {
+        display: none;
+      }
+      details {
+        break-inside: avoid;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <svg viewBox="0 0 32 36" fill="none" stroke="#adf2be" stroke-width="3">
+        <path d="M16 34Q3 21 3 14A13 13 0 1 1 29 14Q29 21 16 34Z" />
+        <path d="m10 14 4 4 8-9" /></svg
+      >Hyperlocal SEO Audit Toolkit <small class="push">Offline · v1.0</small>
+    </nav>
+  </header>
+  <main>
+    <div class="line hero">
+      <div>
+        <div id="source">Sample audit · Fictional stores</div>
+        <h1>Location audit</h1>
+        <div class="muted" id="coverage"></div>
+      </div>
+      <button class="push" id="export">↓ Export CSV</button
+      ><button class="primary" id="start">+ New audit</button>
+    </div>
+    <div id="stats"></div>
+    <section>
+      <div class="line pad">
+        <h2>Store findings</h2>
+        <input
+          class="push"
+          type="search"
+          id="query"
+          placeholder="Find store, ID or city"
+          aria-label="Find stores"
+        /><select id="filter" aria-label="Priority">
+          <option>All priorities</option>
+          <option>High</option>
+          <option>Review</option>
+          <option>Clear</option>
+        </select>
+      </div>
+      <div id="results"></div>
+    </section>
+    <footer class="muted">
+      Open a store to see recommended fixes. Clear means no flags on completed
+      checks. CSV exports include all stores.
+    </footer>
+  </main>
+  <dialog id="box">
+    <div class="line">
+      <h2>New audit</h2>
+      <button class="push" id="close" aria-label="Close">×</button>
+    </div>
+    <p>Match records by ID. Files stay on this device.</p>
+    <button id="template">↓ CSV example</button>
+    <label
+      >Store master CSV<input type="file" id="master" accept=".csv"
+    /></label>
+    <label
+      >Listing CSV <small>Optional · same columns</small
+      ><input type="file" id="listing" accept=".csv"
+    /></label>
+    <label
+      >Saved pages <small>Optional · ID.html, e.g. PN01.html</small
+      ><input type="file" id="pages" multiple accept=".html"
+    /></label>
+    <p role="alert" id="error"></p>
+    <button class="primary" id="go">Run audit</button>
+    <button id="demo">Load sample</button>
+  </dialog>
+  <script>
+    /*BUNDLE*/
+  </script>
+</html>
