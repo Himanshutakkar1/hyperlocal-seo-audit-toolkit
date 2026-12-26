@@ -243,13 +243,74 @@
         break-inside: avoid;
       }
     }
+    textarea {
+      font: 13px/1.5 monospace;
+      display: block;
+      width: 100%;
+      border: 1px solid #bdcfc8;
+      padding: 10px;
+      border-radius: 8px;
+      resize: vertical;
+      margin: 6px 0 15px;
+      color: inherit;
+    }
+    .actions {
+      margin-top: 20px;
+    }
+    .actions b {
+      margin-right: auto;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pair label {
+      margin: 0;
+      min-width: 0;
+    }
+    #singleError,
+    #error {
+      color: #9e2a1d;
+      white-space: pre-line;
+    }
+    details button {
+      margin-top: 12px;
+    }
+    @media print {
+      .actions,
+      footer,
+      summary:after,
+      .muted button {
+        display: none;
+      }
+      section {
+        overflow: visible;
+      }
+      details div {
+        background: white;
+      }
+    }
+    @media (max-width: 600px) {
+      .hero > div,
+      .actions b {
+        width: 100%;
+      }
+      .line {
+        gap: 8px;
+      }
+      .actions button {
+        padding: 8px 12px;
+      }
+    }
   </style>
   <header>
     <nav>
       <svg viewBox="0 0 32 36" fill="none" stroke="#adf2be" stroke-width="3">
         <path d="M16 34Q3 21 3 14A13 13 0 1 1 29 14Q29 21 16 34Z" />
         <path d="m10 14 4 4 8-9" /></svg
-      >Hyperlocal SEO Audit Toolkit <small class="push">Offline · v1.0</small>
+      >Hyperlocal SEO Audit Toolkit
+      <small class="push">Local processing · v1.1</small>
     </nav>
   </header>
   <main>
@@ -259,8 +320,8 @@
         <h1>Location audit</h1>
         <div class="muted" id="coverage"></div>
       </div>
-      <button class="push" id="export">↓ Export CSV</button
-      ><button class="primary" id="start">+ New audit</button>
+      <button class="push" id="single">Single store</button
+      ><button class="primary" id="start">+ Bulk audit</button>
     </div>
     <div id="stats"></div>
     <section>
@@ -281,9 +342,13 @@
       </div>
       <div id="results"></div>
     </section>
+    <div class="line actions">
+      <b>Full report</b><button id="export">↓ CSV</button
+      ><button id="json">↓ JSON</button><button id="print">Print / PDF</button>
+    </div>
     <footer class="muted">
-      Open a store to see recommended fixes. Clear means no flags on completed
-      checks. CSV exports include all stores.
+      Open a store for fixes and LocalBusiness markup. Clear means no flags on
+      completed checks. Exports include all stores.
     </footer>
   </main>
   <dialog id="box">
@@ -307,6 +372,64 @@
     <p role="alert" id="error"></p>
     <button class="primary" id="go">Run audit</button>
     <button id="demo">Load sample</button>
+  </dialog>
+  <dialog id="quick">
+    <form id="one">
+      <div class="line">
+        <h2>Check one store</h2>
+        <button type="button" id="dismiss" class="push" aria-label="Close">
+          ×
+        </button>
+      </div>
+      <p class="muted">
+        Enter store details to generate JSON-LD. Paste page source to check the
+        website too. Your browser makes no requests to the URL.
+      </p>
+      <label>Store name<input required name="name" /></label>
+      <label>Street and unit<input required name="address" /></label>
+      <div class="pair">
+        <label>City<input required name="city" /></label
+        ><label
+          >PIN code<input required name="pin" inputmode="numeric"
+        /></label>
+      </div>
+      <label>Phone<input required name="phone" type="tel" /></label>
+      <label
+        >Store URL<input
+          required
+          name="url"
+          type="url"
+          placeholder="https://example.org/pune"
+      /></label>
+      <label
+        >Page HTML <small>Optional</small
+        ><textarea
+          name="html"
+          rows="3"
+          placeholder="Paste HTML source here"
+        ></textarea>
+      </label>
+      <p id="singleError" role="alert"></p>
+      <button class="primary">Check store</button>
+      <button type="button" id="fill">Use example</button>
+    </form>
+  </dialog>
+  <dialog id="code">
+    <div class="line">
+      <h2>LocalBusiness JSON-LD</h2>
+      <button id="done" class="push" aria-label="Close">×</button>
+    </div>
+    <p>
+      Review these details against the visible page before adding the script.
+      Hours and coordinates are omitted.
+    </p>
+    <textarea
+      id="snippet"
+      rows="14"
+      readonly
+      aria-label="Generated markup"
+    ></textarea
+    ><button id="saveCode">↓ Save JSON-LD</button>
   </dialog>
   <script>
     /*BUNDLE*/
