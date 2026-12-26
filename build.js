@@ -27,5 +27,5 @@ writeFileSync(
   ) +
     "\n<!--\n" +
     notices +
-    "\n-->",
+    "\n-->\n",
 );
