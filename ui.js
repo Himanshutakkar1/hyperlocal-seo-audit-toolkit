@@ -1,0 +1,107 @@
+import { audit, report } from "./engine.js";
+const $ = (id) => document.getElementById(id);
+let rows;
+const sample = EXAMPLE;
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function add(root, tag, text, cls = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  root.append(el);
+  return el;
+}
+function render() {
+  const area = $("results");
+  area.replaceChildren();
+  const q = $("query").value.trim().toLowerCase();
+  for (const r of rows) {
+    if ($("filter").selectedIndex && $("filter").value !== r.status) continue;
+    if (![r.id, r.name, r.city].join(" ").toLowerCase().includes(q)) continue;
+    const row = add(area, "details", ""),
+      head = add(row, "summary", "");
+    add(head, "b", (r.name || "Unnamed") + " · " + r.city);
+    add(
+      head,
+      "small",
+      r.id +
+        "   /   Listing " +
+        r.listing.toLowerCase() +
+        "   /   Page " +
+        r.page.toLowerCase(),
+    );
+    add(head, "span", r.status + " · " + r.issues.length, "push " + r.status);
+    const body = add(row, "div", "");
+    if (!r.issues.length) add(body, "p", "No flags on completed checks.");
+    for (const i of r.issues) {
+      const line = add(body, "p", "");
+      add(line, "b", i.check, i.priority);
+      add(line, "span", i.action);
+    }
+  }
+  if (!area.children.length)
+    add(area, "p", "No stores match these filters.", "pad");
+}
+function load(master, listings, pages, demo = false) {
+  rows = audit(master, listings, pages);
+  $("source").textContent = demo
+    ? "Sample audit · Fictional stores"
+    : "Imported audit";
+  $("coverage").textContent =
+    rows.filter((r) => r.listing === "Matched").length +
+    " listings matched · " +
+    pages.size +
+    " pages checked";
+  $("stats").replaceChildren();
+  for (const [key, label] of [
+    ["", "Stores"],
+    ["High", "High priority"],
+    ["Review", "For review"],
+    ["Clear", "Clear"],
+  ]) {
+    const card = add($("stats"), "article", label);
+    add(card, "strong", rows.filter((r) => !key || r.status === key).length);
+  }
+  $("query").value = "";
+  $("filter").selectedIndex = 0;
+  render();
+  if ($("box").open) $("box").close();
+  for (const id of ["master", "listing", "pages"]) $(id).value = "";
+}
+$("query").oninput = $("filter").onchange = render;
+$("export").onclick = () => download("audit.csv", report(rows));
+$("template").onclick = () => download("stores.csv", sample.master);
+$("start").onclick = () => {
+  $("error").textContent = "";
+  $("box").showModal();
+};
+$("close").onclick = () => $("box").close();
+$("go").onclick = async () => {
+  try {
+    $("go").disabled = true;
+    const file = $("master").files[0],
+      listing = $("listing").files[0],
+      pages = new Map();
+    if (!file) throw Error("Choose a store CSV first.");
+    for (const f of $("pages").files) {
+      if (!f.name.endsWith(".html") || pages.has(f.name.slice(0, -5)))
+        throw Error("Use distinct ID.html filenames");
+      pages.set(f.name.slice(0, -5), await f.text());
+    }
+    load(await file.text(), listing ? await listing.text() : null, pages);
+  } catch (e) {
+    $("error").textContent = e.message;
+  } finally {
+    $("go").disabled = false;
+  }
+};
+$("demo").onclick = () =>
+  load(sample.master, sample.listings, new Map(sample.pages), true);
+$("demo").click();
