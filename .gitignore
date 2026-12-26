@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+.env*
+*.csv
+*.html
+!shell.html
+!Hyperlocal-SEO.html
+!examples/*.csv
+!examples/pages/*.html
+private/
